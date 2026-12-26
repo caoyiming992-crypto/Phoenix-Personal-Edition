@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.png binary
+addon/src/main/assets/** -text whitespace=cr-at-eol

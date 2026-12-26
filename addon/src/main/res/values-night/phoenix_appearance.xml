@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="PhoenixAddon" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#131916</item>
+        <item name="android:colorAccent">#B0DDC8</item>
+        <item name="android:colorControlNormal">#B9C8BF</item>
+    </style>
+</resources>

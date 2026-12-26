@@ -1,0 +1,17 @@
+// Shared procedural artwork for the strength rail and its local lens.
+uniform float4 uGeometry; // first tick, last tick, center Y, density in view coordinates
+uniform float uProgress;
+
+half4 main(float2 p) {
+    float spacing = max((uGeometry.y - uGeometry.x) / 10.0, 0.001);
+    float i = clamp(floor((p.x - uGeometry.x) / spacing + 0.5), 0.0, 10.0);
+    float d = uGeometry.w;
+    float radius = (i == 5.0 ? 0.875 : 0.725) * d;
+    float halfLength = (i == 0.0 || i == 5.0 || i == 10.0 ? 4.4 : 3.8) * d;
+    float2 q = float2(p.x - uGeometry.x - spacing * i, max(abs(p.y - uGeometry.z) - halfLength, 0.0));
+    float dist = length(q);
+    float core = clamp(radius + 0.5 - dist, 0.0, 1.0);
+    float keyline = 0.82 * clamp(radius + 0.95*d + 0.5 - dist, 0.0, 1.0) * (1.0 - core);
+    float3 color = (i * 10.0 <= uProgress ? float3(247,240,225) : float3(186,182,175)) / 255.0;
+    return half4(half3(color * core + float3(0.065) * keyline), half(core + keyline));
+}

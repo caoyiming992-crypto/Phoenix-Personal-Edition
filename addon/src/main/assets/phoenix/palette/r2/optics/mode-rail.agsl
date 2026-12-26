@@ -1,0 +1,24 @@
+// Each position is the center of a visible native label in the strip's drawing space.
+uniform float4 box;
+uniform float4 edgesA;
+uniform float4 edgesB;
+uniform float d;
+
+float nearest4(float x, float4 xs) {
+    float4 delta = abs(float4(x) - xs);
+    return min(min(delta.x,delta.y),min(delta.z,delta.w));
+}
+half4 main(float2 p) {
+    float2 halfBox = box.zw*0.5;
+    float2 q = abs(p-box.xy-halfBox)-halfBox+min(halfBox.x,halfBox.y);
+    float sd = length(max(q,0.0))+min(max(q.x,q.y),0.0)-min(halfBox.x,halfBox.y);
+    float coverage = clamp(0.5-sd,0.0,1.0);
+    float y = clamp((p.y-box.y)/max(box.w,1.0),0.0,1.0);
+    float dx = min(nearest4(p.x,edgesA),nearest4(p.x,edgesB));
+    float register = 1.0-smoothstep(0.4*d,1.55*d,length(float2(dx,p.y-(box.y+box.w-2.6*d))));
+    float rim = 1.0-smoothstep(0.0,max(d,0.1),-sd);
+    float3 body = mix(float3(.12,.18,.15),float3(.054,.084,.065),y);
+    float3 light = float3(.47,.61,.54) * (rim*(.40+.48*(1.-y)) + register*.53);
+    float alpha = coverage*(.74 + .17*rim);
+    return half4(half3(body+light)*alpha,alpha);
+}

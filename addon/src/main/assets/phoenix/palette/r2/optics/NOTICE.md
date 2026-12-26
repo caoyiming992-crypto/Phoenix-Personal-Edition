@@ -1,0 +1,9 @@
+# Prism UI selected-lens shader adaptation
+
+`prism-lens.agsl` adapts `shaders/liquid_glass.frag` by the Prism UI contributors at commit `ace24eedff50bcf66c0d052076e6f490629f80a5`. The upstream shader blob is `a3507922f597856339fd6b4fb8104f4683d9ebc7`. The local adaptation and its full source are distributed under GNU GPL version 3. The original root license and notice are included verbatim in `GPL-3.0.txt` and `PRISM-NOTICE.txt`. The upstream shader has no separate per-file copyright line. [Upstream repository](https://github.com/chen08209/prism_ui/tree/ace24eedff50bcf66c0d052076e6f490629f80a5)
+
+Phoenix Personal Edition modified this file on 2026-12-01. The adopted sections are the rounded-box distance and normal, raised-lens bevel and outward sampling displacement, rim channel separation, and screened rim light. [Shape and normal](https://github.com/chen08209/prism_ui/blob/ace24eedff50bcf66c0d052076e6f490629f80a5/shaders/liquid_glass.frag#L212-L223) · [Refraction and channel separation](https://github.com/chen08209/prism_ui/blob/ace24eedff50bcf66c0d052076e6f490629f80a5/shaders/liquid_glass.frag#L472-L504) · [Rim light](https://github.com/chen08209/prism_ui/blob/ace24eedff50bcf66c0d052076e6f490629f80a5/shaders/liquid_glass.frag#L536-L557)
+
+The Android adaptation samples the local tab rail, native mode label edges or strength marks. AGSL receives native Canvas coordinates and the selection bounds from the owning widget. Phoenix sets its own displacement, color, edge coverage and lighting parameters. On 2026-12-02 Phoenix changed the lens alpha to preserve transparency between marks and across the local rail.
+
+On 2026-12-07 Phoenix adapted the local rounded-box geometry for `field-glass.agsl`. The shader samples the palette's blended reference and graded artwork. Its edge and animated cursor share a single source evaluation. The same GPL-3.0 license and upstream credit apply.

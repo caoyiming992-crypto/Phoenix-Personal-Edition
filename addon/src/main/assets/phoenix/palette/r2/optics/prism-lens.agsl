@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from prism_ui, Copyright (c) prism_ui contributors.
+// Upstream source: shaders/liquid_glass.frag, ace24eedff50bcf66c0d052076e6f490629f80a5.
+// Modified for Phoenix Personal Edition on 2026-12-02. See NOTICE.md and GPL-3.0.txt.
+
+uniform shader uRail;
+uniform float4 uRailSize; // local Canvas units, then bitmap texels
+uniform float4 uLens; // left, top, width, height in local track coordinates
+uniform float uDensity;
+uniform float uDepth;
+
+float roundedBoxDistance(float2 p, float2 halfSize, float radius) {
+  float2 q = abs(p) - halfSize + radius;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - radius;
+}
+
+float2 roundedBoxNormal(float2 p, float2 halfSize, float radius) {
+  float2 q = abs(p) - halfSize + radius;
+  float2 n = q.x > 0.0 && q.y > 0.0
+      ? normalize(q)
+      : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+  return n * float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0);
+}
+
+half4 sampleRail(float2 point) {
+  float2 texel = point * uRailSize.zw / uRailSize.xy;
+  return uRail.eval(clamp(texel, float2(0.5), uRailSize.zw - 0.5));
+}
+
+half4 main(float2 point) {
+  float2 halfSize = uLens.zw * 0.5;
+  float halfMinor = min(halfSize.x, halfSize.y);
+  float2 centered = point - uLens.xy - halfSize;
+  float distance = roundedBoxDistance(centered, halfSize, halfMinor);
+  float coverage = clamp(0.5 - distance, 0.0, 1.0);
+  if (coverage <= 0.0) return half4(0.0);
+
+  float inset = max(-distance, 0.0);
+  float2 normal = roundedBoxNormal(centered, halfSize, halfMinor);
+  float bevel = max(min(4.2 * uDensity, halfMinor * 0.5), 1e-3);
+  float depth = min(uDepth, halfMinor * 0.35);
+  // Prism's raised lens displaces the source outward along its normal and eases off toward the center.
+  float2 shift = normal * depth * smoothstep(0.0, bevel, inset)
+      * (1.0 - smoothstep(bevel, max(bevel + 1e-3, halfMinor), inset));
+  half4 base = sampleRail(point + shift);
+
+  // Adapt the narrow chromatic parting around the boundary to one independently sampled channel on each side.
+  float hold = 2.0 * uDensity;
+  float reach = 4.8 * uDensity;
+  if (inset < reach) {
+    float2 part = normal.yx * 0.38 * uDensity * clamp(uDepth / (3.6 * uDensity), 0.0, 1.0)
+        * (0.6 + 0.4 * abs(normal.y) * max(1.0 - inset / hold, 0.0))
+        * (1.0 - smoothstep(hold, reach, inset));
+    half4 red = sampleRail(point + shift + part);
+    half4 blue = sampleRail(point + shift - part);
+    base = half4(red.r, base.g, blue.b, max(base.a, max(red.a, blue.a)));
+  }
+
+  float3 color = float3(base.rgb) / max(float(base.a), 1e-4);
+  float height = clamp((point.y - uLens.y) / uLens.w, 0.0, 1.0);
+  float3 tint = mix(float3(0.28, 0.271, 0.266), float3(0.15, 0.148, 0.149), height);
+  float3 glass = mix(tint, color, 0.64);
+
+  // The screened rim keeps the original face falloff and a short secondary tail.
+  float line = 0.55 * uDensity;
+  float within = max(inset - line, 0.0);
+  float facing = smoothstep(0.65, 0.95, abs(normal.y));
+  float band = clamp(1.0 - within / (1.15 * uDensity), 0.0, 1.0);
+  float tail = clamp(1.0 - within / (3.6 * uDensity), 0.0, 1.0);
+  float shine = min(0.25 * facing * mix(band, tail, 0.22), 1.0);
+  float3 reflection = mix(float3(0.91, 0.93, 0.95), float3(1.0, 0.96, 0.93), step(normal.y, 0.0));
+  glass += (float3(1.0) - glass) * reflection * shine;
+
+  // A transparent gap between ticks must transmit the scene underneath the View.
+  // Only the displaced child artwork and its narrow rim need higher coverage.
+  float opacity = mix(0.12, 0.80, float(base.a));
+  opacity += (1.0 - opacity) * min(1.0, shine * 2.8);
+  float alpha = coverage * opacity;
+  return half4(half3(min(glass, float3(1.0)) * alpha), half(alpha));
+}

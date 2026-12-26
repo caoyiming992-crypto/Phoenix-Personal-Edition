@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Reuses the local Prism lens geometry in prism-lens.agsl. See NOTICE.md and GPL-3.0.txt.
+uniform shader uRail;
+uniform float4 uRailSize; // local Canvas units, then source texels
+uniform float4 uPress; // local cursor x/y, radius and amount
+uniform float uDensity;
+uniform float uDepth;
+
+half4 main(float2 point) {
+    float2 halfSize = uRailSize.xy * 0.5;
+    float radius = min(halfSize.x, 23.0 * uDensity);
+    float2 p = point - halfSize;
+    float2 q = abs(p) - halfSize + radius;
+    float inset = radius - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+    float2 normal = q.x > 0.0 && q.y > 0.0 ? normalize(q)
+        : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+    normal *= sign(p);
+    float tilt = clamp(inset / (11.0 * uDensity), 0.0, 1.0);
+    float bevel = 4.0 * tilt * (1.0 - tilt);
+    float2 sampleAt = point - normal * bevel * uDepth;
+
+    // The cursor pulls on the same source, so both displacements need only one child evaluation.
+    float2 fromPress = point - uPress.xy;
+    float reach = clamp(1.0 - length(fromPress) / max(uPress.z, 1.0), 0.0, 1.0);
+    sampleAt += fromPress * (0.23 * uPress.w * reach * reach * uDepth / (5.5 * uDensity));
+    float2 texel = clamp(sampleAt * uRailSize.zw / uRailSize.xy, float2(0.5), uRailSize.zw - 0.5);
+    half3 color = uRail.eval(texel).rgb;
+
+    // A narrow bright shoulder followed by a dark bevel leaves the unpressed field center unchanged.
+    float sheen = (1.0 - smoothstep(0.0, 2.8 * uDensity, max(0.0, inset)))
+        * (0.20 - 0.10 * normal.y - 0.05 * normal.x);
+    color = mix(color * (1.0 - 0.10 * bevel), half3(1.0, 0.97, 0.93), sheen);
+    return half4(color, 1.0);
+}

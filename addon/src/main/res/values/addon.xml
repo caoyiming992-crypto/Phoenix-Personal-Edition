@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pe02_addon_name">Phoenix GR</string>
+    <string name="pe02_addon_description">Phoenix 照片滤镜扩展 · 离线候选</string>
+    <string-array name="pe02_addon_scope" translatable="false">
+        <item>com.android.camera</item>
+    </string-array>
+</resources>

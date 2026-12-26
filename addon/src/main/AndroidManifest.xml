@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="org.phoenixpersonal.gr" android:versionCode="40023"
+    android:versionName="4.0.23">
+    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+    <queries><package android:name="com.android.camera" /></queries>
+    <application android:allowBackup="false" android:hasCode="true" android:label="Phoenix GR"
+        android:theme="@style/PhoenixAddon">
+        <meta-data android:name="xposedmodule" android:value="true" />
+        <meta-data android:name="xposeddescription" android:resource="@string/pe02_addon_description" />
+        <meta-data android:name="xposedminversion" android:value="93" />
+        <meta-data android:name="xposedscope" android:resource="@array/pe02_addon_scope" />
+        <activity android:name="org.phoenixpersonal.gr.RecipeLibraryActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name="org.phoenixpersonal.gr.addon.AddonActivity" android:exported="false" />
+        <activity android:name="org.phoenixpersonal.gr.GrActivity" android:exported="false" />
+
+        <activity android:name="org.phoenixpersonal.gr.CameraSettingsActivity" android:exported="false" />
+        <provider android:name="org.phoenixpersonal.gr.CameraOptionsProvider"
+            android:authorities="org.phoenixpersonal.gr.uioptions" android:exported="false">
+            <grant-uri-permission android:path="/camera-ui" />
+        </provider>
+
+        <provider android:name="org.phoenixpersonal.gr.CameraFaultInbox"
+            android:authorities="org.phoenixpersonal.gr.diagnostics" android:exported="false">
+            <grant-uri-permission android:path="/fault" />
+        </provider>
+    </application>
+</manifest>

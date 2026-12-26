@@ -1,0 +1,37 @@
+// The child is the display list of the personal settings scroll view, clipped to the header.
+uniform shader uRail;
+uniform float2 size;
+uniform float density;
+uniform float depth;
+uniform float dark;
+
+half4 main(float2 p) {
+    float2 halfSize = 0.5 * size;
+    float r = min(halfSize.x, halfSize.y);
+    float2 center = p - halfSize;
+    float2 axis = float2(clamp(center.x, r - halfSize.x, halfSize.x - r), 0);
+    float2 radial = center - axis;
+    float len = length(radial);
+    float inward = r - len;
+    float alpha = clamp(inward + 0.5, 0.0, 1.0);
+    if (alpha <= 0.0) return half4(0);
+    float2 normal = radial / max(len, 0.001);
+    float bevel = min(r, 8.0 * density);
+    float phase = clamp(inward / max(bevel, 0.001), 0.0, 1.0);
+    float bump = 4.0 * phase * (1.0 - phase);
+    float2 uv = clamp(p - normal * bump * depth, float2(0.5), size - 0.5);
+    half3 base = uRail.eval(uv).rgb;
+    float blur = min(1.2 * density, depth * 0.2);
+    base = 0.60 * base + 0.20 * uRail.eval(clamp(uv + float2(blur,0), float2(0.5), size - 0.5)).rgb
+                       + 0.20 * uRail.eval(clamp(uv - float2(blur,0), float2(0.5), size - 0.5)).rgb;
+    half luma = dot(base, half3(0.2126,0.7152,0.0722));
+    // Lift dark rows enough for the dark heading; bright rows retain their own color and detail.
+    half tint = clamp((0.59 - luma) / max(0.975 - luma, 0.001), 0.12, 0.62);
+    half3 lit = mix(base, half3(0.96,0.98,0.965), tint);
+    if (dark > 0.5) {
+        half shade = clamp((luma - 0.13) / max(luma - 0.065, 0.001), 0.32, 0.92);
+        lit = mix(base, half3(0.05,0.085,0.065), shade);
+    }
+    float rim = (1.0 - smoothstep(0.4*density,1.6*density,max(0.0,inward))) * (0.17 - 0.10*normal.y);
+    return half4(mix(lit,half3(1),rim)*alpha,alpha);
+}
